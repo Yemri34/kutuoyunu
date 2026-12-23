@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akıl ve Zeka Oyunları Arenası - Mangala, Abluka, Pentago, Küre, Koridor</title>
+    <style>
+        :root {
+            --wood-bg: #211512;
+            --wood-board: #3e2723;
+            --gold: #ff3b3b;
+            --pit-bg: #120905;
+            --btn-blue: #8e44ad;
+            --btn-hover: #9b59b6;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #050505;
+            color: #eee;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px 12px 40px;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        .game-nav {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .game-tab {
+            background: #1b242f;
+            color: #cfd8dc;
+            border: 2px solid #2c3e50;
+            padding: 9px 16px;
+            border-radius: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.92rem;
+            transition: all 0.25s ease;
+        }
+
+        .game-tab:hover {
+            background: #263342;
+            color: #fff;
+        }
+
+        .game-tab.active-game {
+            background: #9b59b6;
+            color: #fff;
+            border-color: #d2b4de;
+            box-shadow: 0 0 15px rgba(155, 89, 182, 0.55);
+        }
+
+        #scoreboard {
+            font-size: 1.25rem;
+            font-weight: bold;
+            background: #2c3e50;
+            padding: 10px 34px;
+            border-radius: 30px;
+            margin-bottom: 12px;
+            color: #ecf0f1;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.6);
+            display: flex;
+            gap: 18px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .score-player { color: #2ecc71; text-shadow: 0 0 10px rgba(46, 204, 113, 0.45); }
+        .score-ai { color: #e74c3c; text-shadow: 0 0 10px rgba(231, 76, 60, 0.45); }
+        .score-divider { color: #7f8c8d; font-size: 1.4rem; }
+        .score-game-badge {
+            font-size: 0.85rem;
+            background: rgba(0,0,0,0.28);
+            padding: 4px 10px;
+            border-radius: 12px;
+            color: #f1c40f;
+        }
+
+        #status-bar {
+            margin-bottom: 14px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #fff;
+            background: #8e44ad;
+            padding: 12px 36px;
+            border-radius: 50px;
+            box-shadow: 0 0 20px rgba(142, 68, 173, 0.5);
+            text-align: center;
+            letter-spacing: 0.5px;
+            transition: 0.25s;
+            max-width: 92vw;
+        }
+
+        .diff-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .diff-btn {
+            background: #2c3e50;
+            color: #bdc3c7;
+            border: 2px solid #34495e;
+            padding: 9px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.88rem;
+            transition: all 0.25s ease;
+        }
+
+        .diff-btn:hover { background: #34495e; color: #fff; }
+
+        .active-diff {
+            background: #e74c3c; color: #fff; border-color: #c0392b;
+            box-shadow: 0 0 15px rgba(231, 76, 60, 0.6); transform: scale(1.04);
+        }
+
+        #btn-smart { background: #3498db; border-color: #2980b9; }
+        #btn-smart.active-diff { background: #2ecc71; border-color: #27ae60; box-shadow: 0 0 20px rgba(46, 204, 113, 0.6); }
+
+        .reset-btn { background: #27ae60; color: white; border-color: #2ecc71; }
+        .reset-btn:hover { background: #2ecc71; transform: scale(1.04); }
+
+        .lb-btn { background: #f39c12; color: white; border-color: #e67e22; }
+
+        /* MANGALA STİLLERİ */
+        .board-container {
+            background: var(--wood-board); padding: 42px 34px; border-radius: 70px;
+            border: 15px solid var(--wood-bg); box-shadow: 0 40px 100px rgba(0,0,0,0.9), inset 0 0 50px rgba(0,0,0,0.8);
+            position: relative;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .board { display: grid; grid-template-columns: 140px repeat(6, 96px) 140px; gap: 18px; }
+
+        .pit-wrapper { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+        .pit {
+            width: 96px; height: 96px; background: var(--pit-bg); border-radius: 50%;
+            box-shadow: inset 0 15px 30px #000; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; padding: 8px; cursor: pointer; transition: 0.2s;
+        }
+        .pit:hover { transform: scale(1.05); box-shadow: inset 0 15px 30px #000, 0 0 15px rgba(255, 59, 59, 0.4); }
+
+        .store-wrapper { display: flex; flex-direction: column; align-items: center; gap: 12px; grid-row: span 2; justify-content: center; }
+
+        .store {
+            width: 140px; height: 250px; background: var(--pit-bg); border-radius: 70px;
+            box-shadow: inset 0 20px 50px #000; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; padding: 16px; border: 4px solid transparent; transition: 0.5s;
+        }
+
+        .pit-count { font-weight: 900; color: #fff; font-size: 1.25rem; background: #2c3e50; padding: 3px 11px; border-radius: 15px; border: 1px solid #000; }
+
+        .stone {
+            width: 14px; height: 14px; border-radius: 50%; margin: 1.5px;
+            background: radial-gradient(circle at 5px 5px, #f5f6fa, #718093); box-shadow: 2px 2px 4px #000; opacity: 1; transition: opacity 0.2s;
+        }
+        .ai-stone { background: radial-gradient(circle at 5px 5px, #ff3b3b, #b71c1c); }
+
+        .analyze-btn { background: var(--btn-blue); color: white; border: none; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: bold; }
+        .analyze-btn:hover { background: var(--btn-hover); transform: translateY(-2px); }
+
+        .analysis-text { height: 22px; font-size: 0.85rem; font-weight: bold; margin-top: 4px; visibility: hidden; }
+        .active { outline: 5px solid white; outline-offset: 3px; background: rgba(255,255,255,0.1); }
+        .win-target { border-color: #2ecc71 !important; box-shadow: inset 0 0 40px #2ecc71 !important; }
+        .locked { pointer-events: none; filter: grayscale(0.7) brightness(0.55); }
+
+        #hand-cursor { position: fixed; font-size: 3.5rem; pointer-events: none; z-index: 1000; opacity: 0; transition: all 0.2s ease; transform: translate(-50%, -50%); filter: drop-shadow(0 10px 10px rgba(0,0,0,0.8)); }
+        .hand-show { opacity: 1 !important; }
+        .hand-drop { transform: translate(-50%, -20%) scale(0.85) !important; }
+
+        /* DİĞER 4 OYUN İÇİN ORTAK PANEL */
+        .other-panel {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            background: #181412;
+            border: 10px solid #2b1d18;
+            border-radius: 28px;
+            padding: 24px 28px;
+            box-shadow: 0 25px 70px rgba(0,0,0,0.85);
+            max-width: 96vw;
+        }
+
+        .game-info-strip {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 16px;
+            font-size: 0.95rem;
+            color: #e0e0e0;
+        }
+
+        .info-pill {
+            background: #26211e;
+            border: 1px solid #453831;
+            padding: 6px 14px;
+            border-radius: 14px;
+        }
+
+        /* ABLUKA (7x7) */
+        .abluka-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 56px);
+            gap: 6px;
+            background: #2f2019;
+            padding: 12px;
+            border-radius: 16px;
+        }
+        .abluka-cell {
+            width: 56px; height: 56px;
+            background: #c89d6c;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; cursor: pointer; font-weight: bold;
+            transition: 0.15s;
+        }
+        .abluka-cell:hover { filter: brightness(1.08); }
+        .abluka-cell.blocked { background: #141414; cursor: default; color: #ff5252; }
+        .abluka-cell.valid-hint { box-shadow: inset 0 0 0 3px #2ecc71; }
+        .abluka-cell.block-hint { box-shadow: inset 0 0 0 3px #f1c40f; }
+
+        /* PENTAGO (4x 3x3) */
+        .pentago-board {
+            display: grid;
+            grid-template-columns: repeat(2, auto);
+            gap: 14px;
+            background: #241914;
+            padding: 14px;
+            border-radius: 18px;
+        }
+        .pentago-quad {
+            display: grid;
+            grid-template-columns: repeat(3, 52px);
+            gap: 6px;
+            background: #3d2820;
+            padding: 8px;
+            border-radius: 12px;
+            border: 2px solid #5c3d31;
+        }
+        .pentago-cell {
+            width: 52px; height: 52px;
+            background: #1b120e;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+        }
+        .pentago-cell:hover { background: #2c1e18; }
+        .disc-p { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 12px 12px, #58d68d, #1e8449); box-shadow: 0 3px 6px rgba(0,0,0,0.6); }
+        .disc-ai { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 12px 12px, #ff6b6b, #a93226); box-shadow: 0 3px 6px rgba(0,0,0,0.6); }
+        .rot-controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 14px;
+            width: 100%;
+            max-width: 380px;
+        }
+        .rot-btn {
+            background: #34495e; color: #fff; border: 1px solid #4e6b88;
+            padding: 7px 10px; border-radius: 10px; cursor: pointer; font-size: 0.82rem; font-weight: bold;
+        }
+        .rot-btn:hover:not(:disabled) { background: #46637f; }
+        .rot-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* KÜRE (7x7) */
+        .kure-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 54px);
+            gap: 6px;
+            background: #1c2833;
+            padding: 12px;
+            border-radius: 16px;
+        }
+        .kure-cell {
+            width: 54px; height: 54px;
+            background: #2e4053;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; position: relative;
+        }
+        .kure-cell.selected { outline: 3px solid #f1c40f; }
+        .kure-cell.valid-hint { box-shadow: inset 0 0 0 3px #2ecc71; }
+        .sphere-p { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 12px 12px, #bb8fce, #6c3483); box-shadow: 0 3px 7px rgba(0,0,0,0.7); }
+        .sphere-ai { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 12px 12px, #f5b041, #b9770e); box-shadow: 0 3px 7px rgba(0,0,0,0.7); }
+
+        /* KORİDOR (9x9) */
+        .koridor-mode-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .mode-toggle-btn {
+            background: #2c3e50; color: #ecf0f1; border: 2px solid #455a64;
+            padding: 7px 14px; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 0.85rem;
+        }
+        .mode-toggle-btn.active-mode {
+            background: #e67e22; border-color: #f39c12; color: #fff;
+        }
+        .koridor-wrap {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(9, 44px);
+            gap: 8px;
+            background: #2b1d16;
+            padding: 14px;
+            border-radius: 16px;
+        }
+        .kor-cell {
+            width: 44px; height: 44px;
+            background: #d7ad7a;
+            border-radius: 7px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; position: relative; font-weight: bold;
+        }
+        .kor-cell.kor-hint { box-shadow: inset 0 0 0 3px #2ecc71; }
+        .pawn-p { width: 28px; height: 28px; border-radius: 50%; background: #27ae60; border: 2px solid #fff; }
+        .pawn-ai { width: 28px; height: 28px; border-radius: 50%; background: #e74c3c; border: 2px solid #fff; }
+        .wall-h {
+            position: absolute; height: 7px; width: 96px;
+            background: #f1c40f; border-radius: 4px; z-index: 5; cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.7);
+        }
+        .wall-v {
+            position: absolute; width: 7px; height: 96px;
+            background: #f1c40f; border-radius: 4px; z-index: 5; cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.7);
+        }
+
+        /* LİDERLİK TABLOSU MODAL */
+        #lb-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; backdrop-filter: blur(5px);
+        }
+        .lb-content {
+            background: #2c3e50; padding: 28px; border-radius: 20px; width: 420px; max-width: 92vw;
+            box-shadow: 0 0 30px #f39c12; text-align: center; color: white; position: relative;
+        }
+        .lb-close {
+            position: absolute; top: 14px; right: 18px; font-size: 1.4rem; cursor: pointer; color: #e74c3c; font-weight: bold;
+        }
+        #lb-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        #lb-table th, #lb-table td { padding: 10px; border-bottom: 1px solid #34495e; }
+        #lb-table th { background: #34495e; color: #f1c40f; }
+        .lb-sub { font-size: 0.8rem; color: #bdc3c7; margin-top: 8px; }
+    </style>
+</head>
+<body>
+
+    <div id="hand-cursor">🤏</div>
+
+    <div id="lb-modal">
+        <div class="lb-content">
+            <span class="lb-close" onclick="hideLeaderboard()">X</span>
+            <h2>🏆 ŞAMPİYONLAR LİGİ 🏆</h2>
+            <div id="lb-source-label" class="lb-sub">Firebase Realtime Database</div>
+            <table id="lb-table"><tbody id="lb-data"></tbody></table>
+        </div>
+    </div>
+
+    <div class="game-nav">
+        <button id="tab-mangala" class="game-tab active-game" onclick="switchGame('mangala')">Mangala</button>
+        <button id="tab-abluka" class="game-tab" onclick="switchGame('abluka')">Abluka</button>
+        <button id="tab-pentago" class="game-tab" onclick="switchGame('pentago')">Pentago</button>
+        <button id="tab-kure" class="game-tab" onclick="switchGame('kure')">Küre</button>
+        <button id="tab-koridor" class="game-tab" onclick="switchGame('koridor')">Koridor</button>
+    </div>
+
+    <div id="scoreboard">
+        <span id="active-game-badge" class="score-game-badge">MANGALA</span>
+        <span class="score-player">Sen: <span id="score-p">0</span></span>
+        <span class="score-divider">|</span>
+        <span class="score-ai">Yapay Zeka: <span id="score-a">0</span></span>
+    </div>
+
+    <div id="status-bar">Senin Sıran!</div>
+
+    <div class="diff-container">
+        <button id="btn-easy" class="diff-btn" onclick="setDifficulty(2, 'btn-easy', 'Kolay')">Kolay</button>
+        <button id="btn-mid" class="diff-btn" onclick="setDifficulty(4, 'btn-mid', 'Orta')">Orta</button>
+        <button id="btn-hard" class="diff-btn" onclick="setDifficulty(6, 'btn-hard', 'Zor')">Zor</button>
+        <button id="btn-smart" class="diff-btn active-diff" onclick="setDifficulty(6, 'btn-smart', 'Akıllı (Öğrenen)')">🧠 Akıllı</button>
+        <button class="diff-btn reset-btn" onclick="resetCurrentGame()">Yeniden Oyna 🔄</button>
+        <button class="diff-btn lb-btn" onclick="showLeaderboard()">🏆 Sıralama</button>
+    </div>
+
+    <!-- MANGALA (ORİJİNAL KOD KORUNDU) -->
+    <div id="ui-board" class="board-container">
+        <div class="board">
+            <div class="store-wrapper"><div class="pit-count" id="c13">0</div><div id="pit13" class="store"></div></div>
+
+            <div class="pit-wrapper"><div class="pit-count" id="c12">4</div><div class="pit" id="pit12" onmouseenter="showPreview(12)" onmouseleave="hidePreview()"></div></div>
+            <div class="pit-wrapper"><div class="pit-count" id="c11">4</div><div class="pit" id="pit11" onmouseenter="showPreview(11)" onmouseleave="hidePreview()"></div></div>
+            <div class="pit-wrapper"><div class="pit-count" id="c10">4</div><div class="pit" id="pit10" onmouseenter="showPreview(10)" onmouseleave="hidePreview()"></div></div>
+            <div class="pit-wrapper"><div class="pit-count" id="c9">4</div><div class="pit" id="pit9" onmouseenter="showPreview(9)" onmouseleave="hidePreview()"></div></div>
+            <div class="pit-wrapper"><div class="pit-count" id="c8">4</div><div class="pit" id="pit8" onmouseenter="showPreview(8)" onmouseleave="hidePreview()"></div></div>
+            <div class="pit-wrapper"><div class="pit-count" id="c7">4</div><div class="pit" id="pit7" onmouseenter="showPreview(7)" onmouseleave="hidePreview()"></div></div>
+
+            <div class="store-wrapper"><div class="pit-count" id="c6">0</div><div id="pit6" class="store"></div></div>
+
+            <div class="pit-wrapper"><div class="pit" id="pit0" onclick="playerMove(0)" onmouseenter="showPreview(0)" onmouseleave="hidePreview()"></div><div class="pit-count" id="c0">4</div><button class="analyze-btn" onclick="deepAnalyze(0)">Analiz</button><div class="analysis-text" id="a0"></div></div>
+            <div class="pit-wrapper"><div class="pit" id="pit1" onclick="playerMove(1)" onmouseenter="showPreview(1)" onmouseleave="hidePreview()"></div><div class="pit-count" id="c1">4</div><button class="analyze-btn" onclick="deepAnalyze(1)">Analiz</button><div class="analysis-text" id="a1"></div></div>
+            <div class="pit-wrapper"><div class="pit" id="pit2" onclick="playerMove(2)" onmouseenter="showPreview(2)" onmouseleave="hidePreview()"></div><div class="pit-count" id="c2">4</div><button class="analyze-btn" onclick="deepAnalyze(2)">Analiz</button><div class="analysis-text" id="a2"></div></div>
+            <div class="pit-wrapper"><div class="pit" id="pit3" onclick="playerMove(3)" onmouseenter="showPreview(3)" onmouseleave="hidePreview()"></div><div class="pit-count" id="c3">4</div><button class="analyze-btn" onclick="deepAnalyze(3)">Analiz</button><div class="analysis-text" id="a3"></div></div>
+            <div class="pit-wrapper"><div class="pit" id="pit4" onclick="playerMove(4)" onmouseenter="showPreview(4)" onmouseleave="hidePreview()"></div><div class="pit-count" id="c4">4</div><button class="analyze-btn" onclick="deepAnalyze(4)">Analiz</button><div class="analysis-text" id="a4"></div></div>
+            <div class="pit-wrapper"><div class="pit" id="pit5" onclick="playerMove(5)" onmouseenter="showPreview(5)" onmouseleave="hidePreview()"></div><div class="pit-count" id="c5">4</div><button class="analyze-btn" onclick="deepAnalyze(5)">Analiz</button><div class="analysis-text" id="a5"></div></div>
+        </div>
+    </div>
+
+    <!-- ABLUKA PANELİ -->
+    <div id="panel-abluka" class="other-panel">
+        <div class="game-info-strip">
+            <span class="info-pill">🟢 Sen: Piyon (1 adım) + Engel</span>
+            <span class="info-pill">🔴 Bot: Piyon (1 adım) + Engel</span>
+            <span class="info-pill" id="abluka-phase-pill">Aşama: Piyon Hareketi</span>
+        </div>
+        <div id="abluka-grid" class="abluka-grid"></div>
+    </div>
+
+    <!-- PENTAGO PANELİ -->
+    <div id="panel-pentago" class="other-panel">
+        <div class="game-info-strip">
+            <span class="info-pill">🟢 Sen: Yeşil Taş</span>
+            <span class="info-pill">🔴 Bot: Kırmızı Taş</span>
+            <span class="info-pill" id="pentago-phase-pill">Aşama: Taş Koy</span>
+        </div>
+        <div id="pentago-board" class="pentago-board"></div>
+        <div class="rot-controls" id="pentago-rot-controls"></div>
+    </div>
+
+    <!-- KÜRE PANELİ -->
+    <div id="panel-kure" class="other-panel">
+        <div class="game-info-strip">
+            <span class="info-pill">🟣 Sen: <span id="kure-p-cap">0</span>/4 Alındı</span>
+            <span class="info-pill">🟠 Bot: <span id="kure-ai-cap">0</span>/4 Alındı</span>
+            <span class="info-pill">4'lü aynı sıra yasak</span>
+        </div>
+        <div id="kure-grid" class="kure-grid"></div>
+    </div>
+
+    <!-- KORİDOR PANELİ -->
+    <div id="panel-koridor" class="other-panel">
+        <div class="koridor-mode-bar">
+            <button id="kor-mode-move" class="mode-toggle-btn active-mode" onclick="setKoridorMode('move')">Piyon Oynat</button>
+            <button id="kor-mode-h" class="mode-toggle-btn" onclick="setKoridorMode('h')">Yatay Duvar Koy</button>
+            <button id="kor-mode-v" class="mode-toggle-btn" onclick="setKoridorMode('v')">Dikey Duvar Koy</button>
+        </div>
+        <div class="game-info-strip">
+            <span class="info-pill">🟢 Duvarın: <span id="kor-p-walls">10</span> (Hedef: Üst Satır)</span>
+            <span class="info-pill">🔴 Bot Duvarı: <span id="kor-ai-walls">10</span> (Hedef: Alt Satır)</span>
+        </div>
+        <div id="koridor-wrap" class="koridor-wrap"></div>
+    </div>
+
+    <!-- FIREBASE REALTIME DATABASE ENTEGRASYONU -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getDatabase, ref, get, set, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAFlHIvvhIxI_6sCXmchWl_YDxYOtYIg2o",
+            authDomain: "kutuoyunlariskoru.firebaseapp.com",
+            databaseURL: "https://kutuoyunlariskoru-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "kutuoyunlariskoru",
+            storageBucket: "kutuoyunlariskoru.firebasestorage.app",
+            messagingSenderId: "701757193717",
+            appId: "1:701757193717:web:788e9a5860da64ac88f4bc",
+            measurementId: "G-KM9YL9E9F2"
+        };
+
+        let dbRef = null;
+        try {
+            const app = initializeApp(firebaseConfig);
+            const database = getDatabase(app);
+            dbRef = ref(database, "leaderboard");
+        } catch (e) {
+            console.warn("Firebase başlatılamadı, yerel kayıt kullanılacak:", e);
+        }
+
+        function sanitizeKey(name) {
+            return String(name || "Gizemli")
+                .trim()
+                .replace(/[.#$/[\]]/g, "_")
+                .slice(0, 24) || "Gizemli";
+        }
+
+        function saveLocalLeaderboard(playerName) {
+            let lb = JSON.parse(localStorage.getItem('mangala_lb') || '[]');
+            let existing = lb.find(p => p.name === playerName);
+            if (existing) existing.wins++; else lb.push({ name: playerName, wins: 1 });
+            lb.sort((a, b) => b.wins - a.wins);
+            localStorage.setItem('mangala_lb', JSON.stringify(lb));
+            return lb;
+        }
+
+        window.saveWinToLeaderboard = function () {
+            setTimeout(async () => {
+                let rawName = prompt("🏆 KAZANDIN! Adın ne?", "Oyuncu");
+                let playerName = sanitizeKey(rawName || "Gizemli");
+                saveLocalLeaderboard(playerName);
+
+                if (dbRef) {
+                    try {
+                        const playerRef = ref(getDatabase(), `leaderboard/${playerName}`);
+                        await runTransaction(playerRef, (current) => {
+                            if (!current) {
+                                return { name: playerName, wins: 1 };
+                            }
+                            return {
+                                name: current.name || playerName,
+                                wins: (Number(current.wins) || 0) + 1
+                            };
+                        });
+                    } catch (err) {
+                        console.warn("Firebase yazma hatası, yerel liste gösteriliyor:", err);
+                    }
+                }
+                window.showLeaderboard();
+            }, 400);
+        };
+
+        window.showLeaderboard = async function () {
+            let rows = [];
+            let sourceText = "Yerel Tarayıcı Kaydı (localStorage)";
+
+            if (dbRef) {
+                try {
+                    const snap = await get(dbRef);
+                    if (snap.exists()) {
+                        const data = snap.val();
+                        rows = Object.values(data)
+                            .filter(item => item && item.name)
+                            .map(item => ({ name: item.name, wins: Number(item.wins) || 0 }))
+                            .sort((a, b) => b.wins - a.wins);
+                        sourceText = "Ortak Sıralama • Firebase Realtime Database";
+                    } else {
+                        sourceText = "Firebase Realtime Database (Henüz kayıt yok)";
+                    }
+                } catch (err) {
+                    rows = JSON.parse(localStorage.getItem('mangala_lb') || '[]');
+                    sourceText = "Yerel Yedek (Firebase kurallarını kontrol et)";
+                }
+            } else {
+                rows = JSON.parse(localStorage.getItem('mangala_lb') || '[]');
+            }
+
+            document.getElementById('lb-source-label').innerText = sourceText;
+            let html = "<tr><th>#</th><th>Oyuncu</th><th>Galibiyet</th></tr>";
+            if (rows.length === 0) {
+                html += "<tr><td colspan='3'>Henüz galibiyet kaydı yok.</td></tr>";
+            } else {
+                rows.slice(0, 10).forEach((p, i) => {
+                    html += `<tr><td>${i + 1}</td><td>${p.name}</td><td>${p.wins} 🏆</td></tr>`;
+                });
+            }
+            document.getElementById('lb-data').innerHTML = html;
+            document.getElementById('lb-modal').style.display = 'flex';
+        };
+
+        window.hideLeaderboard = function () {
+            document.getElementById('lb-modal').style.display = 'none';
+        };
+    </script>
+
+    <!-- ORTAK BOT & ÇOKLU OYUN MOTORU -->
+    <script>
+        let currentGame = 'mangala';
+        const gameScores = {
+            mangala: { p: 0, ai: 0, label: 'MANGALA' },
+            abluka: { p: 0, ai: 0, label: 'ABLUKA' },
+            pentago: { p: 0, ai: 0, label: 'PENTAGO' },
+            kure: { p: 0, ai: 0, label: 'KÜRE' },
+            koridor: { p: 0, ai: 0, label: 'KORİDOR' }
+        };
+
+        function updateScoreHeader() {
+            const sc = gameScores[currentGame];
+            document.getElementById('active-game-badge').innerText = sc.label;
+            document.getElementById('score-p').innerText = sc.p;
+            document.getElementById('score-a').innerText = sc.ai;
+        }
+
+        function recordSharedWin(winnerSide) {
+            if (winnerSide === 'p') {
+                gameScores[currentGame].p++;
+                updateScoreHeader();
+                const sb = document.getElementById('status-bar');
+                sb.innerText = "TEBRİKLER! KAZANDIN.";
+                sb.style.background = "#27ae60";
+                saveWinToLeaderboard();
+            } else {
+                gameScores[currentGame].ai++;
+                updateScoreHeader();
+                const sb = document.getElementById('status-bar');
+                sb.innerText = "YAPAY ZEKA KAZANDI!";
+                sb.style.background = "#c0392b";
+            }
+        }
+
+        function switchGame(gameKey) {
+            currentGame = gameKey;
+            document.querySelectorAll('.game-tab').forEach(b => b.classList.remove('active-game'));
+            document.getElementById(`tab-${gameKey}`).classList.add('active-game');
+
+            document.getElementById('ui-board').style.display = (gameKey === 'mangala') ? 'block' : 'none';
+            document.getElementById('panel-abluka').style.display = (gameKey === 'abluka') ? 'flex' : 'none';
+            document.getElementById('panel-pentago').style.display = (gameKey === 'pentago') ? 'flex' : 'none';
+            document.getElementById('panel-kure').style.display = (gameKey === 'kure') ? 'flex' : 'none';
+            document.getElementById('panel-koridor').style.display = (gameKey === 'koridor') ? 'flex' : 'none';
+
+            updateScoreHeader();
+            resetCurrentGame(true);
+        }
+
+        function resetCurrentGame(silent = false) {
+            if (currentGame === 'mangala') {
+                resetGame();
+                if (silent) document.getElementById('status-bar').innerText = "Senin Sıran!";
+                return;
+            }
+            document.getElementById('status-bar').style.background = "#8e44ad";
+            document.getElementById('status-bar').innerText = "Senin Sıran!";
+            if (currentGame === 'abluka') initAbluka();
+            if (currentGame === 'pentago') initPentago();
+            if (currentGame === 'kure') initKure();
+            if (currentGame === 'koridor') initKoridor();
+        }
+
+        function botRandomnessChance() {
+            if (aiSimText.includes('Kolay')) return 0.55;
+            if (aiSimText.includes('Orta')) return 0.25;
+            if (aiSimText.includes('Zor')) return 0.05;
+            return 0.0;
+        }
+
+        function pickBotMove(candidates, scoreFn) {
+            if (!candidates.length) return null;
+            if (Math.random() < botRandomnessChance()) {
+                return candidates[Math.floor(Math.random() * candidates.length)];
+            }
+            let best = candidates[0];
+            let bestVal = scoreFn(best);
+            for (let i = 1; i < candidates.length; i++) {
+                const v = scoreFn(candidates[i]);
+                if (v > bestVal) {
+                    bestVal = v;
+                    best = candidates[i];
+                }
+            }
+            return best;
+        }
+
+        /* ================= 1. MANGALA (ORİJİNAL KOD) ================= */
+        let board = [4,4,4,4,4,4,0, 4,4,4,4,4,4,0];
+        let isProcessing = false;
+        let isGameOver = false;
+        let aiDepth = 6;
+        let aiSimText = 'Akıllı (Öğrenen)';
+        let playerWins = 0;
+        let aiWins = 0;
+
+        let aiMemory = JSON.parse(localStorage.getItem('mangala_brain') || '{}');
+        let currentMatchHistory = [];
+
+        function saveBrain() { localStorage.setItem('mangala_brain', JSON.stringify(aiMemory)); }
+
+        function learnFromGame(winner) {
+            const reward = winner === 1 ? 15 : -25;
+            currentMatchHistory.forEach(step => {
+                if (!aiMemory[step.state]) aiMemory[step.state] = {};
+                if (!aiMemory[step.state][step.move]) aiMemory[step.state][step.move] = 0;
+                aiMemory[step.state][step.move] += reward;
+                if (aiMemory[step.state][step.move] > 200) aiMemory[step.state][step.move] = 200;
+                if (aiMemory[step.state][step.move] < -200) aiMemory[step.state][step.move] = -200;
+            });
+            saveBrain();
+            currentMatchHistory = [];
+        }
+
+        function resetGame() {
+            if (isProcessing && !isGameOver) return;
+            board = [4,4,4,4,4,4,0, 4,4,4,4,4,4,0];
+            isGameOver = false; isProcessing = false; currentMatchHistory = [];
+            hideHand();
+            document.getElementById('ui-board').classList.remove('locked');
+            document.getElementById('pit6').classList.remove('win-target');
+            document.getElementById('pit13').classList.remove('win-target');
+            document.querySelectorAll('.analysis-text').forEach(t => t.style.visibility = 'hidden');
+            document.getElementById('status-bar').style.background = "#8e44ad";
+            document.getElementById('status-bar').innerText = "Yeni Oyun Başladı!";
+            updateUI();
+        }
+
+        function setDifficulty(depth, btnId, simText) {
+            if (currentGame === 'mangala' && isProcessing && !isGameOver) return;
+            aiDepth = depth; aiSimText = simText;
+            document.querySelectorAll('.diff-btn:not(.reset-btn):not(.lb-btn)').forEach(btn => btn.classList.remove('active-diff'));
+            document.getElementById(btnId).classList.add('active-diff');
+        }
+
+        function renderBoard(stateArray, isPreview) {
+            stateArray.forEach((val, i) => {
+                document.getElementById(`c${i}`).innerText = val;
+                const p = document.getElementById(`pit${i}`);
+                p.innerHTML = '';
+                for (let s = 0; s < Math.min(val, 30); s++) {
+                    const stone = document.createElement('div');
+                    stone.className = 'stone' + (i > 6 ? ' ai-stone' : '');
+                    p.appendChild(stone);
+                }
+            });
+        }
+
+        function updateUI() {
+            renderBoard(board, false);
+            if (board[6] >= 25 || board[13] >= 25) checkWinConditions();
+        }
+
+        function showPreview(idx) {
+            if (currentGame !== 'mangala' || isProcessing || isGameOver || board[idx] === 0) return;
+            let previewBoard = [...board];
+            fastSimulate(previewBoard, idx, idx >= 7 ? 1 : 0);
+            renderBoard(previewBoard, true);
+        }
+
+        function hidePreview() { if (currentGame === 'mangala' && !isProcessing && !isGameOver) updateUI(); }
+
+        async function playerMove(idx) {
+            if (currentGame !== 'mangala' || isProcessing || isGameOver || board[idx] === 0) return;
+            isProcessing = true;
+            document.querySelectorAll('.analysis-text').forEach(t => t.style.visibility = 'hidden');
+            let extraTurn = await executeMove(idx, 0);
+            hideHand();
+            if (isGameOver) return;
+            if (extraTurn) {
+                isProcessing = false;
+                document.getElementById('status-bar').innerText = "Hazineye Düştü! Tekrar Oyna.";
+            } else {
+                document.getElementById('status-bar').innerText = `${aiSimText} Düşünüyor...`;
+                setTimeout(aiTurn, 600);
+            }
+        }
+
+        async function executeMove(idx, player) {
+            let stones = board[idx]; board[idx] = 0; let current = idx;
+            await animateHighlight(current, true);
+            if (stones === 1) { current = (idx + 1) % 14; board[current]++; await animateHighlight(current); }
+            else {
+                board[idx] = 1; stones--;
+                while (stones > 0) {
+                    current = (current + 1) % 14;
+                    if ((player === 0 && current === 13) || (player === 1 && current === 6)) continue;
+                    board[current]++; stones--; await animateHighlight(current);
+                }
+            }
+            if ((player === 0 && current >= 7 && current <= 12 && board[current] % 2 === 0) || (player === 1 && current <= 5 && board[current] % 2 === 0)) {
+                let target = player === 0 ? 6 : 13; board[target] += board[current]; board[current] = 0;
+            }
+            if (((player === 0 && current <= 5) || (player === 1 && current >= 7 && current <= 12)) && board[current] === 1) {
+                let opp = 12 - current;
+                if (board[opp] > 0) { let t = player === 0 ? 6 : 13; board[t] += board[opp] + 1; board[opp] = 0; board[current] = 0; }
+            }
+            updateUI();
+            checkWinConditions();
+            return (player === 0 && current === 6) || (player === 1 && current === 13);
+        }
+
+        function fastSimulate(state, idx, player) {
+            let s = state[idx]; state[idx] = 0; let cur = idx;
+            if (s === 1) { cur = (idx + 1) % 14; state[cur]++; }
+            else {
+                state[idx] = 1; s--; while (s > 0) {
+                    cur = (cur + 1) % 14; if ((player === 0 && cur === 13) || (player === 1 && cur === 6)) continue;
+                    state[cur]++; s--;
+                }
+            }
+            if ((player === 0 && cur >= 7 && cur <= 12 && state[cur] % 2 === 0) || (player === 1 && cur <= 5 && state[cur] % 2 === 0)) {
+                let t = player === 0 ? 6 : 13; state[t] += state[cur]; state[cur] = 0;
+            }
+            if (((player === 0 && cur <= 5) || (player === 1 && cur >= 7 && cur <= 12)) && state[cur] === 1) {
+                let opp = 12 - cur; if (state[opp] > 0) { let t = player === 0 ? 6 : 13; state[t] += state[opp] + 1; state[opp] = 0; state[cur] = 0; }
+            }
+            return (player === 0 && cur === 6) || (player === 1 && cur === 13);
+        }
+
+        function isTerminal(state) {
+            if (state[6] >= 25 || state[13] >= 25) return true;
+            if (state.slice(0, 6).every(x => x === 0)) return true;
+            if (state.slice(7, 13).every(x => x === 0)) return true;
+            return false;
+        }
+
+        function evaluateBoard(state) {
+            if (state[13] >= 25) return 10000;
+            if (state[6] >= 25) return -10000;
+            let scoreDiff = (state[13] - state[6]) * 20;
+            let aiDefenses = state.slice(7, 13).reduce((a, b) => a + b, 0);
+            let playerThreats = state.slice(0, 6).reduce((a, b) => a + b, 0);
+            return scoreDiff + (aiDefenses - playerThreats);
+        }
+
+        function minimax(state, depth, alpha, beta, isAITurn) {
+            if (depth === 0 || isTerminal(state)) {
+                let endState = [...state];
+                const pEmpty = endState.slice(0, 6).every(x => x === 0);
+                const aiEmpty = endState.slice(7, 13).every(x => x === 0);
+
+                if (pEmpty && !aiEmpty) endState[6] += endState.slice(7, 13).reduce((a, b) => a + b, 0);
+                else if (aiEmpty && !pEmpty) endState[13] += endState.slice(0, 6).reduce((a, b) => a + b, 0);
+
+                return evaluateBoard(endState);
+            }
+
+            let validMoves = isAITurn ? [7,8,9,10,11,12].filter(m => state[m] > 0) : [0,1,2,3,4,5].filter(m => state[m] > 0);
+            if (validMoves.length === 0) return evaluateBoard(state);
+
+            if (isAITurn) {
+                let maxEval = -Infinity;
+                for (let move of validMoves) {
+                    let next = [...state]; let extra = fastSimulate(next, move, 1);
+                    let ev = minimax(next, depth - 1, alpha, beta, extra ? true : false);
+                    if (extra) ev += 50;
+                    maxEval = Math.max(maxEval, ev); alpha = Math.max(alpha, ev);
+                    if (beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (let move of validMoves) {
+                    let next = [...state]; let extra = fastSimulate(next, move, 0);
+                    let ev = minimax(next, depth - 1, alpha, beta, extra ? false : true);
+                    if (extra) ev -= 50;
+                    minEval = Math.min(minEval, ev); beta = Math.min(beta, ev);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+
+        async function aiTurn() {
+            if (currentGame !== 'mangala' || isGameOver) return;
+            let validMoves = [7,8,9,10,11,12].filter(m => board[m] > 0);
+            if (validMoves.length === 0) { checkWinConditions(); return; }
+
+            let bestScore = -Infinity;
+            let bestMove = validMoves[0];
+            const stateKey = board.join(',');
+
+            for (let move of validMoves) {
+                let next = [...board];
+                let extra = fastSimulate(next, move, 1);
+                let moveScore = minimax(next, aiDepth, -Infinity, Infinity, extra ? true : false);
+                if (extra) moveScore += 80;
+
+                if (aiSimText.includes('Akıllı')) {
+                    if (aiMemory[stateKey] && aiMemory[stateKey][move]) {
+                        moveScore += aiMemory[stateKey][move];
+                    }
+                }
+
+                if (moveScore > bestScore) { bestScore = moveScore; bestMove = move; }
+            }
+
+            if (aiSimText.includes('Akıllı')) {
+                currentMatchHistory.push({ state: stateKey, move: bestMove });
+            }
+
+            let extraTurn = await executeMove(bestMove, 1);
+            hideHand();
+            if (isGameOver) return;
+            if (extraTurn) {
+                document.getElementById('status-bar').innerText = "AI Tekrar Oynuyor...";
+                setTimeout(aiTurn, 800);
+            } else { isProcessing = false; document.getElementById('status-bar').innerText = "Sıra Sende!"; }
+        }
+
+        function deepAnalyze(idx) {
+            if (currentGame !== 'mangala' || isProcessing || isGameOver || board[idx] === 0) return;
+            document.getElementById('status-bar').innerText = "Analiz Ediliyor...";
+            setTimeout(() => {
+                let results = [];
+                [0,1,2,3,4,5].filter(m => board[m] > 0).forEach(m => {
+                    let next = [...board]; let extra = fastSimulate(next, m, 0);
+                    let ev = minimax(next, 7, -Infinity, Infinity, extra ? false : true);
+                    if (extra) ev -= 100;
+                    results.push({ move: m, s: ev });
+                });
+                results.sort((a, b) => a.s - b.s);
+                document.querySelectorAll('.analysis-text').forEach(t => t.style.visibility = 'hidden');
+                const target = document.getElementById(`a${idx}`);
+                target.style.visibility = 'visible';
+                target.innerText = (idx === results[0].move) ? "⭐ EN İYİ" : "⚖️ NORMAL";
+                target.style.color = (idx === results[0].move) ? "#2ecc71" : "#f1c40f";
+                if (idx === results[results.length - 1].move && results.length > 1) { target.innerText = "❌ İNTİHAR"; target.style.color = "#e74c3c"; }
+                document.getElementById('status-bar').innerText = "Analiz Tamam!";
+            }, 100);
+        }
+
+        function checkWinConditions() {
+            if (isGameOver) return;
+            const pEmpty = board.slice(0, 6).every(x => x === 0);
+            const aiEmpty = board.slice(7, 13).every(x => x === 0);
+
+            if (board[6] >= 25 || board[13] >= 25 || pEmpty || aiEmpty) {
+                isGameOver = true;
+                if (pEmpty && !aiEmpty) board[6] += board.slice(7, 13).reduce((a, b) => a + b, 0);
+                else if (aiEmpty && !pEmpty) board[13] += board.slice(0, 6).reduce((a, b) => a + b, 0);
+
+                for (let i = 0; i < 6; i++) { board[i] = 0; board[i + 7] = 0; }
+                renderBoard(board, false);
+
+                const sb = document.getElementById('status-bar');
+                if (board[6] > board[13]) {
+                    playerWins++; document.getElementById('score-p').innerText = playerWins;
+                    gameScores.mangala.p = playerWins; updateScoreHeader();
+                    sb.innerText = "TEBRİKLER! KAZANDIN."; sb.style.background = "#27ae60";
+                    document.getElementById('pit6').classList.add('win-target');
+                    saveWinToLeaderboard();
+                    learnFromGame(0);
+                } else if (board[13] > board[6]) {
+                    aiWins++; document.getElementById('score-a').innerText = aiWins;
+                    gameScores.mangala.ai = aiWins; updateScoreHeader();
+                    sb.innerText = "YAPAY ZEKA KAZANDI!"; sb.style.background = "#c0392b";
+                    document.getElementById('pit13').classList.add('win-target');
+                    learnFromGame(1);
+                } else {
+                    sb.innerText = "BERABERE!"; sb.style.background = "#f39c12";
+                }
+                document.getElementById('ui-board').classList.add('locked');
+            }
+        }
+
+        function hideHand() { document.getElementById('hand-cursor').classList.remove('hand-show'); }
+        async function animateHighlight(idx, isPick) {
+            const pit = document.getElementById(`pit${idx}`);
+            const hand = document.getElementById('hand-cursor');
+            const rect = pit.getBoundingClientRect();
+            hand.style.left = (rect.left + rect.width / 2) + 'px';
+            hand.style.top = (rect.top + rect.height / 2) + 'px';
+            hand.classList.add('hand-show');
+            if (!isPick) {
+                pit.classList.add('active'); await new Promise(r => setTimeout(r, 150));
+                hand.classList.add('hand-drop'); updateUI(); await new Promise(r => setTimeout(r, 150));
+                hand.classList.remove('hand-drop'); pit.classList.remove('active');
+            } else { await new Promise(r => setTimeout(r, 200)); }
+        }
+        updateUI();
+
+        /* ================= 2. ABLUKA (7x7) ================= */
+        let abGrid = [], abP = { r: 6, c: 3 }, abAI = { r: 0, c: 3 }, abPhase = 'p-move', abOver = false;
+
+        function initAbluka() {
+            abGrid = Array.from({ length: 7 }, () => Array(7).fill(0));
+            abP = { r: 6, c: 3 };
+            abAI = { r: 0, c: 3 };
+            abPhase = 'p-move';
+            abOver = false;
+            renderAbluka();
+        }
+
+        function getAblukaMoves(pos, otherPos, grid) {
+            const res = [];
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (!dr && !dc) continue;
+                    const nr = pos.r + dr, nc = pos.c + dc;
+                    if (nr >= 0 && nr < 7 && nc >= 0 && nc < 7 && grid[nr][nc] === 0) {
+                        if (!(nr === otherPos.r && nc === otherPos.c)) {
+                            res.push({ r: nr, c: nc });
+                        }
+                    }
+                }
+            }
+            return res;
+        }
+
+        function renderAbluka() {
+            const el = document.getElementById('abluka-grid');
+            el.innerHTML = '';
+            const moves = abPhase === 'p-move' ? getAblukaMoves(abP, abAI, abGrid) : [];
+            document.getElementById('abluka-phase-pill').innerText =
+                abPhase === 'p-move' ? 'Aşama: Piyonunu 1 Kare Oynat' :
+                abPhase === 'p-block' ? 'Aşama: Boş Kareye Engel Koy' : 'Bot Hamlede...';
+
+            for (let r = 0; r < 7; r++) {
+                for (let c = 0; c < 7; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'abluka-cell';
+                    if (abGrid[r][c] === 1) {
+                        cell.classList.add('blocked');
+                        cell.innerText = '✖';
+                    } else if (abP.r === r && abP.c === c) {
+                        cell.innerText = '🟢';
+                    } else if (abAI.r === r && abAI.c === c) {
+                        cell.innerText = '🔴';
+                    } else if (abPhase === 'p-move' && moves.some(m => m.r === r && m.c === c)) {
+                        cell.classList.add('valid-hint');
+                    } else if (abPhase === 'p-block') {
+                        cell.classList.add('block-hint');
+                    }
+                    cell.onclick = () => clickAblukaCell(r, c);
+                    el.appendChild(cell);
+                }
+            }
+        }
+
+        function clickAblukaCell(r, c) {
+            if (abOver) return;
+            if (abPhase === 'p-move') {
+                const moves = getAblukaMoves(abP, abAI, abGrid);
+                if (!moves.some(m => m.r === r && m.c === c)) return;
+                abP = { r, c };
+                abPhase = 'p-block';
+                renderAbluka();
+            } else if (abPhase === 'p-block') {
+                if (abGrid[r][c] !== 0 || (abP.r === r && abP.c === c) || (abAI.r === r && abAI.c === c)) return;
+                abGrid[r][c] = 1;
+                if (getAblukaMoves(abAI, abP, abGrid).length === 0) {
+                    abOver = true;
+                    renderAbluka();
+                    recordSharedWin('p');
+                    return;
+                }
+                abPhase = 'ai';
+                renderAbluka();
+                document.getElementById('status-bar').innerText = `${aiSimText} Düşünüyor...`;
+                setTimeout(aiAblukaTurn, 400);
+            }
+        }
+
+        function aiAblukaTurn() {
+            if (abOver || currentGame !== 'abluka') return;
+            const aiMoves = getAblukaMoves(abAI, abP, abGrid);
+            if (!aiMoves.length) { abOver = true; recordSharedWin('p'); return; }
+
+            const candidates = [];
+            aiMoves.forEach(m => {
+                for (let br = 0; br < 7; br++) {
+                    for (let bc = 0; bc < 7; bc++) {
+                        if (abGrid[br][bc] === 0 && !(m.r === br && m.c === bc) && !(abP.r === br && abP.c === bc)) {
+                            candidates.push({ move: m, block: { r: br, c: bc } });
+                        }
+                    }
+                }
+            });
+
+            const chosen = pickBotMove(candidates, cand => {
+                abGrid[cand.block.r][cand.block.c] = 1;
+                const pOpt = getAblukaMoves(abP, cand.move, abGrid).length;
+                const aiOpt = getAblukaMoves(cand.move, abP, abGrid).length;
+                abGrid[cand.block.r][cand.block.c] = 0;
+                if (pOpt === 0) return 10000;
+                return (aiOpt * 12) - (pOpt * 25);
+            }) || { move: aiMoves[0], block: null };
+
+            abAI = chosen.move;
+            if (chosen.block) abGrid[chosen.block.r][chosen.block.c] = 1;
+
+            if (getAblukaMoves(abP, abAI, abGrid).length === 0) {
+                abOver = true;
+                renderAbluka();
+                recordSharedWin('ai');
+                return;
+            }
+            abPhase = 'p-move';
+            renderAbluka();
+            document.getElementById('status-bar').innerText = "Sıra Sende!";
+        }
+
+        /* ================= 3. PENTAGO (4x 3x3) ================= */
+        let penGrid = [], penPhase = 'place', penOver = false;
+
+        function initPentago() {
+            penGrid = Array.from({ length: 6 }, () => Array(6).fill(0));
+            penPhase = 'place';
+            penOver = false;
+            renderPentago();
+        }
+
+        function rotateQuad(grid, qIdx, dir) {
+            const copy = grid.map(row => [...row]);
+            const r0 = Math.floor(qIdx / 2) * 3;
+            const c0 = (qIdx % 2) * 3;
+            const sub = [];
+            for (let r = 0; r < 3; r++) {
+                sub.push([]);
+                for (let c = 0; c < 3; c++) sub[r].push(copy[r0 + r][c0 + c]);
+            }
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    copy[r0 + r][c0 + c] = dir === 'cw' ? sub[2 - c][r] : sub[c][2 - r];
+                }
+            }
+            return copy;
+        }
+
+        function checkPentagoWinner(grid) {
+            const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+            let pWin = false, aiWin = false;
+            for (let r = 0; r < 6; r++) {
+                for (let c = 0; c < 6; c++) {
+                    const who = grid[r][c];
+                    if (!who) continue;
+                    for (const [dr, dc] of dirs) {
+                        let ok = true;
+                        for (let k = 1; k < 5; k++) {
+                            const nr = r + dr * k, nc = c + dc * k;
+                            if (nr < 0 || nr >= 6 || nc < 0 || nc >= 6 || grid[nr][nc] !== who) { ok = false; break; }
+                        }
+                        if (ok) { if (who === 1) pWin = true; if (who === 2) aiWin = true; }
+                    }
+                }
+            }
+            if (pWin && aiWin) return 'draw';
+            if (pWin) return 'p';
+            if (aiWin) return 'ai';
+            if (grid.flat().every(v => v !== 0)) return 'draw';
+            return null;
+        }
+
+        function renderPentago() {
+            const boardEl = document.getElementById('pentago-board');
+            boardEl.innerHTML = '';
+            document.getElementById('pentago-phase-pill').innerText =
+                penPhase === 'place' ? 'Aşama: Boş Yuvaya Taş Koy' :
+                penPhase === 'rotate' ? 'Aşama: Bir Bölümü 90° Döndür' : 'Bot Hamlede...';
+
+            for (let q = 0; q < 4; q++) {
+                const qEl = document.createElement('div');
+                qEl.className = 'pentago-quad';
+                const r0 = Math.floor(q / 2) * 3;
+                const c0 = (q % 2) * 3;
+                for (let r = r0; r < r0 + 3; r++) {
+                    for (let c = c0; c < c0 + 3; c++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'pentago-cell';
+                        if (penGrid[r][c] === 1) { const d = document.createElement('div'); d.className = 'disc-p'; cell.appendChild(d); }
+                        else if (penGrid[r][c] === 2) { const d = document.createElement('div'); d.className = 'disc-ai'; cell.appendChild(d); }
+                        cell.onclick = () => clickPentagoCell(r, c);
+                        qEl.appendChild(cell);
+                    }
+                }
+                boardEl.appendChild(qEl);
+            }
+
+            const rotEl = document.getElementById('pentago-rot-controls');
+            rotEl.innerHTML = '';
+            const names = ['Sol-Üst', 'Sağ-Üst', 'Sol-Alt', 'Sağ-Alt'];
+            for (let q = 0; q < 4; q++) {
+                const b1 = document.createElement('button');
+                b1.className = 'rot-btn';
+                b1.disabled = (penPhase !== 'rotate' || penOver);
+                b1.innerText = `${names[q]} ↻`;
+                b1.onclick = () => applyPlayerPentagoRotate(q, 'cw');
+
+                const b2 = document.createElement('button');
+                b2.className = 'rot-btn';
+                b2.disabled = (penPhase !== 'rotate' || penOver);
+                b2.innerText = `${names[q]} ↺`;
+                b2.onclick = () => applyPlayerPentagoRotate(q, 'ccw');
+
+                rotEl.appendChild(b1);
+                rotEl.appendChild(b2);
+            }
+        }
+
+        function clickPentagoCell(r, c) {
+            if (penOver || penPhase !== 'place' || penGrid[r][c] !== 0) return;
+            penGrid[r][c] = 1;
+            const w = checkPentagoWinner(penGrid);
+            if (w) { finishPentago(w); return; }
+            penPhase = 'rotate';
+            renderPentago();
+        }
+
+        function applyPlayerPentagoRotate(qIdx, dir) {
+            if (penOver || penPhase !== 'rotate') return;
+            penGrid = rotateQuad(penGrid, qIdx, dir);
+            renderPentago();
+            const w = checkPentagoWinner(penGrid);
+            if (w) { finishPentago(w); return; }
+            penPhase = 'ai';
+            renderPentago();
+            document.getElementById('status-bar').innerText = `${aiSimText} Düşünüyor...`;
+            setTimeout(aiPentagoTurn, 450);
+        }
+
+        function finishPentago(w) {
+            penOver = true;
+            renderPentago();
+            if (w === 'p') recordSharedWin('p');
+            else if (w === 'ai') recordSharedWin('ai');
+            else {
+                const sb = document.getElementById('status-bar');
+                sb.innerText = "BERABERE!"; sb.style.background = "#f39c12";
+            }
+        }
+
+        function aiPentagoTurn() {
+            if (penOver || currentGame !== 'pentago') return;
+            const empties = [];
+            for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) if (penGrid[r][c] === 0) empties.push({ r, c });
+            if (!empties.length) { finishPentago('draw'); return; }
+
+            const candidates = [];
+            empties.forEach(pos => {
+                for (let q = 0; q < 4; q++) {
+                    for (const dir of ['cw', 'ccw']) {
+                        candidates.push({ pos, q, dir });
+                    }
+                }
+            });
+
+            const chosen = pickBotMove(candidates, cand => {
+                const temp = penGrid.map(row => [...row]);
+                temp[cand.pos.r][cand.pos.c] = 2;
+                const rot = rotateQuad(temp, cand.q, cand.dir);
+                const w = checkPentagoWinner(rot);
+                if (w === 'ai') return 10000;
+                if (w === 'p') return -10000;
+                let s = 0;
+                for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+                    if (rot[r][c] === 2) s += 3;
+                    if (rot[r][c] === 1) s -= 3;
+                }
+                return s;
+            });
+
+            penGrid[chosen.pos.r][chosen.pos.c] = 2;
+            penGrid = rotateQuad(penGrid, chosen.q, chosen.dir);
+            const w = checkPentagoWinner(penGrid);
+            if (w) { finishPentago(w); return; }
+            penPhase = 'place';
+            renderPentago();
+            document.getElementById('status-bar').innerText = "Sıra Sende!";
+        }
+
+        /* ================= 4. KÜRE (7x7 TAZOF) ================= */
+        let kureGrid = [], kureSel = null, kurePCap = 0, kureAICap = 0, kureOver = false;
+
+        function initKure() {
+            kureGrid = Array.from({ length: 7 }, () => Array(7).fill(0));
+            for (let c = 0; c < 7; c++) {
+                kureGrid[6][c] = 1;
+                kureGrid[0][c] = 2;
+            }
+            kureSel = null; kurePCap = 0; kureAICap = 0; kureOver = false;
+            renderKure();
+        }
+
+        function hasFourInLine(grid, r, c, who) {
+            const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+            for (const [dr, dc] of dirs) {
+                let count = 1;
+                for (const sgn of [-1, 1]) {
+                    let nr = r + dr * sgn, nc = c + dc * sgn;
+                    while (nr >= 0 && nr < 7 && nc >= 0 && nc < 7 && grid[nr][nc] === who) {
+                        count++; nr += dr * sgn; nc += dc * sgn;
+                    }
+                }
+                if (count >= 4) return true;
+            }
+            return false;
+        }
+
+        function getKureMovesForCell(grid, r, c, who) {
+            const res = [];
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            for (const [dr, dc] of dirs) {
+                let nr = r + dr, nc = c + dc;
+                while (nr >= 0 && nr < 7 && nc >= 0 && nc < 7 && grid[nr][nc] === 0) {
+                    const test = grid.map(row => [...row]);
+                    test[r][c] = 0;
+                    test[nr][nc] = who;
+                    if (!hasFourInLine(test, nr, nc, who)) {
+                        res.push({ r: nr, c: nc });
+                    }
+                    nr += dr; nc += dc;
+                }
+            }
+            return res;
+        }
+
+        function applyKureCaptures(grid, r, c, who) {
+            const opp = who === 1 ? 2 : 1;
+            let captured = 0;
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            for (const [dr, dc] of dirs) {
+                const nr = r + dr, nc = c + dc;
+                const fr = r + dr * 2, fc = c + dc * 2;
+                if (fr >= 0 && fr < 7 && fc >= 0 && fc < 7 && grid[nr][nc] === opp && grid[fr][fc] === who) {
+                    grid[nr][nc] = 0;
+                    captured++;
+                }
+            }
+            return captured;
+        }
+
+        function renderKure() {
+            const el = document.getElementById('kure-grid');
+            el.innerHTML = '';
+            document.getElementById('kure-p-cap').innerText = kurePCap;
+            document.getElementById('kure-ai-cap').innerText = kureAICap;
+            const hints = kureSel ? getKureMovesForCell(kureGrid, kureSel.r, kureSel.c, 1) : [];
+
+            for (let r = 0; r < 7; r++) {
+                for (let c = 0; c < 7; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'kure-cell';
+                    if (kureSel && kureSel.r === r && kureSel.c === c) cell.classList.add('selected');
+                    if (hints.some(h => h.r === r && h.c === c)) cell.classList.add('valid-hint');
+                    if (kureGrid[r][c] === 1) { const s = document.createElement('div'); s.className = 'sphere-p'; cell.appendChild(s); }
+                    else if (kureGrid[r][c] === 2) { const s = document.createElement('div'); s.className = 'sphere-ai'; cell.appendChild(s); }
+                    cell.onclick = () => clickKureCell(r, c);
+                    el.appendChild(cell);
+                }
+            }
+        }
+
+        function clickKureCell(r, c) {
+            if (kureOver) return;
+            if (kureGrid[r][c] === 1) {
+                kureSel = { r, c };
+                renderKure();
+                return;
+            }
+            if (kureSel && kureGrid[r][c] === 0) {
+                const hints = getKureMovesForCell(kureGrid, kureSel.r, kureSel.c, 1);
+                if (!hints.some(h => h.r === r && h.c === c)) return;
+                kureGrid[kureSel.r][kureSel.c] = 0;
+                kureGrid[r][c] = 1;
+                kurePCap += applyKureCaptures(kureGrid, r, c, 1);
+                kureSel = null;
+                renderKure();
+
+                if (kurePCap >= 4) { kureOver = true; recordSharedWin('p'); return; }
+                document.getElementById('status-bar').innerText = `${aiSimText} Düşünüyor...`;
+                setTimeout(aiKureTurn, 400);
+            }
+        }
+
+        function aiKureTurn() {
+            if (kureOver || currentGame !== 'kure') return;
+            const candidates = [];
+            for (let r = 0; r < 7; r++) {
+                for (let c = 0; c < 7; c++) {
+                    if (kureGrid[r][c] === 2) {
+                        getKureMovesForCell(kureGrid, r, c, 2).forEach(to => {
+                            candidates.push({ from: { r, c }, to });
+                        });
+                    }
+                }
+            }
+            if (!candidates.length) { kureOver = true; recordSharedWin('p'); return; }
+
+            const chosen = pickBotMove(candidates, cand => {
+                const copy = kureGrid.map(row => [...row]);
+                copy[cand.from.r][cand.from.c] = 0;
+                copy[cand.to.r][cand.to.c] = 2;
+                const cap = applyKureCaptures(copy, cand.to.r, cand.to.c, 2);
+                return cap * 50 - Math.abs(cand.to.r - 3) * 2;
+            });
+
+            kureGrid[chosen.from.r][chosen.from.c] = 0;
+            kureGrid[chosen.to.r][chosen.to.c] = 2;
+            kureAICap += applyKureCaptures(kureGrid, chosen.to.r, chosen.to.c, 2);
+            renderKure();
+
+            if (kureAICap >= 4) { kureOver = true; recordSharedWin('ai'); return; }
+            document.getElementById('status-bar').innerText = "Sıra Sende!";
+        }
+
+        /* ================= 5. KORİDOR (9x9) ================= */
+        let korP = { r: 8, c: 4 }, korAI = { r: 0, c: 4 };
+        let korPWalls = 10, korAIWalls = 10;
+        let korHWalls = [], korVWalls = []; // {r,c} -> üst-sol kesişimden 2 birim sağa/aşağı
+        let korMode = 'move', korOver = false;
+
+        function initKoridor() {
+            korP = { r: 8, c: 4 };
+            korAI = { r: 0, c: 4 };
+            korPWalls = 10;
+            korAIWalls = 10;
+            korHWalls = [];
+            korVWalls = [];
+            korMode = 'move';
+            korOver = false;
+            setKoridorMode('move');
+            renderKoridor();
+        }
+
+        function setKoridorMode(m) {
+            korMode = m;
+            document.getElementById('kor-mode-move').classList.toggle('active-mode', m === 'move');
+            document.getElementById('kor-mode-h').classList.toggle('active-mode', m === 'h');
+            document.getElementById('kor-mode-v').classList.toggle('active-mode', m === 'v');
+            renderKoridor();
+        }
+
+        function isBlockedBetween(r1, c1, r2, c2, hWalls, vWalls) {
+            if (r2 === r1 - 1 && c2 === c1) {
+                return hWalls.some(w => w.r === r1 - 1 && (w.c === c1 - 1 || w.c === c1));
+            }
+            if (r2 === r1 + 1 && c2 === c1) {
+                return hWalls.some(w => w.r === r1 && (w.c === c1 - 1 || w.c === c1));
+            }
+            if (c2 === c1 + 1 && r2 === r1) {
+                return vWalls.some(w => w.c === c1 && (w.r === r1 - 1 || w.r === r1));
+            }
+            if (c2 === c1 - 1 && r2 === r1) {
+                return vWalls.some(w => w.c === c1 - 1 && (w.r === r1 - 1 || w.r === r1));
+            }
+            return false;
+        }
+
+        function hasPathToRow(start, targetRow, hWalls, vWalls) {
+            const visited = Array.from({ length: 9 }, () => Array(9).fill(false));
+            const q = [start];
+            visited[start.r][start.c] = true;
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            while (q.length) {
+                const cur = q.shift();
+                if (cur.r === targetRow) return true;
+                for (const [dr, dc] of dirs) {
+                    const nr = cur.r + dr, nc = cur.c + dc;
+                    if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9 && !visited[nr][nc]) {
+                        if (!isBlockedBetween(cur.r, cur.c, nr, nc, hWalls, vWalls)) {
+                            visited[nr][nc] = true;
+                            q.push({ r: nr, c: nc });
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function shortestPathLen(start, targetRow, hWalls, vWalls) {
+            const dist = Array.from({ length: 9 }, () => Array(9).fill(Infinity));
+            dist[start.r][start.c] = 0;
+            const q = [start];
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            while (q.length) {
+                const cur = q.shift();
+                if (cur.r === targetRow) return dist[cur.r][cur.c];
+                for (const [dr, dc] of dirs) {
+                    const nr = cur.r + dr, nc = cur.c + dc;
+                    if (nr >= 0 && nr < 9 && nc >= 0 && nc < 9 && dist[nr][nc] === Infinity) {
+                        if (!isBlockedBetween(cur.r, cur.c, nr, nc, hWalls, vWalls)) {
+                            dist[nr][nc] = dist[cur.r][cur.c] + 1;
+                            q.push({ r: nr, c: nc });
+                        }
+                    }
+                }
+            }
+            return 999;
+        }
+
+        function getKoridorMoves(pos, opp, hWalls, vWalls) {
+            const moves = [];
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            for (const [dr, dc] of dirs) {
+                const nr = pos.r + dr, nc = pos.c + dc;
+                if (nr < 0 || nr >= 9 || nc < 0 || nc >= 9) continue;
+                if (isBlockedBetween(pos.r, pos.c, nr, nc, hWalls, vWalls)) continue;
+                if (nr === opp.r && nc === opp.c) {
+                    const jr = nr + dr, jc = nc + dc;
+                    if (jr >= 0 && jr < 9 && jc >= 0 && jc < 9 && !isBlockedBetween(nr, nc, jr, jc, hWalls, vWalls)) {
+                        moves.push({ r: jr, c: jc });
+                    } else {
+                        for (const [sdr, sdc] of dirs) {
+                            if (sdr === -dr && sdc === -dc) continue;
+                            const sr = nr + sdr, sc = nc + sdc;
+                            if (sr >= 0 && sr < 9 && sc >= 0 && sc < 9 && !isBlockedBetween(nr, nc, sr, sc, hWalls, vWalls)) {
+                                moves.push({ r: sr, c: sc });
+                            }
+                        }
+                    }
+                } else {
+                    moves.push({ r: nr, c: nc });
+                }
+            }
+            return moves;
+        }
+
+        function canPlaceWall(type, r, c, hWalls, vWalls, pPos, aiPos) {
+            if (r < 0 || r >= 8 || c < 0 || c >= 8) return false;
+            if (type === 'h') {
+                if (hWalls.some(w => w.r === r && Math.abs(w.c - c) <= 1)) return false;
+                if (vWalls.some(w => w.r === r && w.c === c)) return false;
+                const nextH = [...hWalls, { r, c }];
+                return hasPathToRow(pPos, 0, nextH, vWalls) && hasPathToRow(aiPos, 8, nextH, vWalls);
+            } else {
+                if (vWalls.some(w => w.c === c && Math.abs(w.r - r) <= 1)) return false;
+                if (hWalls.some(w => w.r === r && w.c === c)) return false;
+                const nextV = [...vWalls, { r, c }];
+                return hasPathToRow(pPos, 0, hWalls, nextV) && hasPathToRow(aiPos, 8, hWalls, nextV);
+            }
+        }
+
+        function renderKoridor() {
+            document.getElementById('kor-p-walls').innerText = korPWalls;
+            document.getElementById('kor-ai-walls').innerText = korAIWalls;
+            const wrap = document.getElementById('koridor-wrap');
+            wrap.innerHTML = '';
+            const moves = getKoridorMoves(korP, korAI, korHWalls, korVWalls);
+
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'kor-cell';
+                    if (korMode === 'move' && moves.some(m => m.r === r && m.c === c)) {
+                        cell.classList.add('kor-hint');
+                    }
+                    if (korP.r === r && korP.c === c) { const pw = document.createElement('div'); pw.className = 'pawn-p'; cell.appendChild(pw); }
+                    else if (korAI.r === r && korAI.c === c) { const pw = document.createElement('div'); pw.className = 'pawn-ai'; cell.appendChild(pw); }
+                    cell.onclick = () => clickKoridorCell(r, c);
+                    wrap.appendChild(cell);
+                }
+            }
+
+            korHWalls.forEach(w => {
+                const el = document.createElement('div');
+                el.className = 'wall-h';
+                el.style.top = (14 + (w.r + 1) * 52 - 7) + 'px';
+                el.style.left = (14 + w.c * 52) + 'px';
+                wrap.appendChild(el);
+            });
+
+            korVWalls.forEach(w => {
+                const el = document.createElement('div');
+                el.className = 'wall-v';
+                el.style.top = (14 + w.r * 52) + 'px';
+                el.style.left = (14 + (w.c + 1) * 52 - 7) + 'px';
+                wrap.appendChild(el);
+            });
+
+            if (!korOver && (korMode === 'h' || korMode === 'v') && korPWalls > 0) {
+                for (let r = 0; r < 8; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        if (!canPlaceWall(korMode, r, c, korHWalls, korVWalls, korP, korAI)) continue;
+                        const slot = document.createElement('div');
+                        slot.className = korMode === 'h' ? 'wall-h' : 'wall-v';
+                        slot.style.opacity = '0.28';
+                        slot.style.top = (14 + (korMode === 'h' ? (r + 1) * 52 - 7 : r * 52)) + 'px';
+                        slot.style.left = (14 + (korMode === 'h' ? c * 52 : (c + 1) * 52 - 7)) + 'px';
+                        slot.onclick = () => {
+                            if (korMode === 'h') korHWalls.push({ r, c });
+                            else korVWalls.push({ r, c });
+                            korPWalls--;
+                            setKoridorMode('move');
+                            renderKoridor();
+                            startKoridorBotTurn();
+                        };
+                        wrap.appendChild(slot);
+                    }
+                }
+            }
+        }
+
+        function clickKoridorCell(r, c) {
+            if (korOver || korMode !== 'move') return;
+            const moves = getKoridorMoves(korP, korAI, korHWalls, korVWalls);
+            if (!moves.some(m => m.r === r && m.c === c)) return;
+            korP = { r, c };
+            renderKoridor();
+            if (korP.r === 0) { korOver = true; recordSharedWin('p'); return; }
+            startKoridorBotTurn();
+        }
+
+        function startKoridorBotTurn() {
+            if (korOver || currentGame !== 'koridor') return;
+            document.getElementById('status-bar').innerText = `${aiSimText} Düşünüyor...`;
+            setTimeout(() => {
+                if (korOver || currentGame !== 'koridor') return;
+                const candidates = [];
+                getKoridorMoves(korAI, korP, korHWalls, korVWalls).forEach(m => {
+                    candidates.push({ type: 'move', pos: m });
+                });
+                if (korAIWalls > 0) {
+                    for (let r = 0; r < 8; r++) {
+                        for (let c = 0; c < 8; c++) {
+                            if (canPlaceWall('h', r, c, korHWalls, korVWalls, korP, korAI)) {
+                                candidates.push({ type: 'h', r, c });
+                            }
+                            if (canPlaceWall('v', r, c, korHWalls, korVWalls, korP, korAI)) {
+                                candidates.push({ type: 'v', r, c });
+                            }
+                        }
+                    }
+                }
+
+                const chosen = pickBotMove(candidates, cand => {
+                    if (cand.type === 'move') {
+                        const dAI = shortestPathLen(cand.pos, 8, korHWalls, korVWalls);
+                        const dP = shortestPathLen(korP, 0, korHWalls, korVWalls);
+                        return (dP - dAI) * 10 - dAI * 4;
+                    } else {
+                        const nh = cand.type === 'h' ? [...korHWalls, { r: cand.r, c: cand.c }] : korHWalls;
+                        const nv = cand.type === 'v' ? [...korVWalls, { r: cand.r, c: cand.c }] : korVWalls;
+                        const dAI = shortestPathLen(korAI, 8, nh, nv);
+                        const dP = shortestPathLen(korP, 0, nh, nv);
+                        return (dP - dAI) * 10 - 2;
+                    }
+                });
+
+                if (chosen) {
+                    if (chosen.type === 'move') korAI = chosen.pos;
+                    else if (chosen.type === 'h') { korHWalls.push({ r: chosen.r, c: chosen.c }); korAIWalls--; }
+                    else { korVWalls.push({ r: chosen.r, c: chosen.c }); korAIWalls--; }
+                }
+                renderKoridor();
+                if (korAI.r === 8) { korOver = true; recordSharedWin('ai'); return; }
+                document.getElementById('status-bar').innerText = "Sıra Sende!";
+            }, 400);
+        }
+    </script>
+</body>
+</html>
